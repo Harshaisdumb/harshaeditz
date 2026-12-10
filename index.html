@@ -511,7 +511,8 @@
     <div class="modal-content video-modal-content">
       <button class="modal-close" onclick="closeVideoModal()" aria-label="Close modal">&times;</button>
       <div class="video-container">
-        <iframe id="videoIframe" src="" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        <iframe id="videoIframe" src="" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="display: none;"></iframe>
+        <video id="videoPlayer" controls playsinline style="display: none;"></video>
       </div>
     </div>
   </div>

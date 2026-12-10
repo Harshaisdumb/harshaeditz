@@ -72,13 +72,68 @@ function initFilters() {
   });
 }
 
+// Convert standard YouTube / Shorts / Vimeo / Google Drive links to embed URLs
+function resolveVideoSource(rawUrl) {
+  if (!rawUrl) return { type: 'iframe', url: '' };
+  const url = rawUrl.trim();
+
+  // Local or direct video file (.mp4, .webm, .mov, .m4v)
+  if (/\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(url)) {
+    return { type: 'video', url };
+  }
+
+  // YouTube (watch?v=, youtu.be/, shorts/, embed/)
+  const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  if (ytMatch) {
+    return {
+      type: 'iframe',
+      url: `https://www.youtube-nocookie.com/embed/${ytMatch[1]}?autoplay=1&rel=0`
+    };
+  }
+
+  // Google Drive share link
+  const driveMatch = url.match(/drive\.google\.com\/file\/d\/([^/]+)/);
+  if (driveMatch) {
+    return {
+      type: 'iframe',
+      url: `https://drive.google.com/file/d/${driveMatch[1]}/preview`
+    };
+  }
+
+  // Vimeo link
+  const vimeoMatch = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (vimeoMatch) {
+    return {
+      type: 'iframe',
+      url: `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1`
+    };
+  }
+
+  return { type: 'iframe', url };
+}
+
 // Video Modal Handlers
 function openVideoModal(videoUrl) {
   const modal = document.getElementById('videoModal');
   const iframe = document.getElementById('videoIframe');
-  
-  if (modal && iframe) {
-    iframe.src = videoUrl;
+  const video = document.getElementById('videoPlayer');
+  const source = resolveVideoSource(videoUrl);
+
+  if (modal && iframe && video) {
+    if (source.type === 'video') {
+      iframe.style.display = 'none';
+      iframe.src = '';
+      video.style.display = 'block';
+      video.src = source.url;
+      video.play().catch(() => {});
+    } else {
+      video.pause();
+      video.style.display = 'none';
+      video.removeAttribute('src');
+      iframe.style.display = 'block';
+      iframe.src = source.url;
+    }
+
     modal.classList.add('active');
     modal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden'; // Prevent background scrolling
@@ -88,11 +143,21 @@ function openVideoModal(videoUrl) {
 function closeVideoModal() {
   const modal = document.getElementById('videoModal');
   const iframe = document.getElementById('videoIframe');
-  
-  if (modal && iframe) {
+  const video = document.getElementById('videoPlayer');
+
+  if (modal) {
     modal.classList.remove('active');
     modal.setAttribute('aria-hidden', 'true');
-    iframe.src = ''; // Stop video playback immediately
+    if (iframe) {
+      iframe.src = ''; // Stop iframe playback immediately
+      iframe.style.display = 'none';
+    }
+    if (video) {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      video.style.display = 'none';
+    }
     document.body.style.overflow = '';
   }
 }
